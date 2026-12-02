@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -36,16 +35,15 @@ input:focus,textarea:focus,select:focus,.editor:focus{border-color:#76bddd;box-s
 .folder.active{background:var(--soft);color:var(--blue)}
 .count{font-size:12px;background:#e8eef4;border-radius:20px;padding:3px 8px}
 .folder.active .count{background:#cceafa}
-.list{display:none}
+/* LƯỚI THẺ PROTOCOL */
 .protocol-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-content:start}
-.protocol-card{min-height:112px;border:1px solid transparent;border-radius:13px;padding:15px;text-align:left;display:flex;align-items:flex-start;gap:11px;color:var(--ink);transition:transform .15s,box-shadow .15s,border-color .15s;box-shadow:0 2px 8px #18334b0a}
+.protocol-card{min-height:104px;border:1px solid transparent;border-radius:13px;padding:14px;text-align:left;display:flex;align-items:flex-start;gap:10px;color:var(--ink);transition:transform .15s,box-shadow .15s,border-color .15s;box-shadow:0 2px 8px #18334b0a}
 .protocol-card:hover{transform:translateY(-2px);box-shadow:0 7px 18px #18334b16;border-color:#b8d5e5}
-.protocol-card .card-icon{width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:#ffffffb8;display:grid;place-items:center;font-size:18px}
-.protocol-card .card-name{font-size:14px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
-.protocol-card .card-category{display:block;font-size:11px;font-weight:600;opacity:.72;margin-top:7px}
-.protocol-empty{grid-column:1/-1;min-height:300px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:25px}
-@media(max-width:1100px){.protocol-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.protocol-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.protocol-card{min-height:100px;padding:11px;gap:8px}.protocol-card .card-name{font-size:12px}.protocol-card .card-icon{width:29px;height:29px;flex-basis:29px;font-size:16px}}
+.protocol-card .card-icon{width:32px;height:32px;flex:0 0 32px;border-radius:9px;background:#ffffffb8;display:grid;place-items:center;font-size:17px}
+.protocol-card .card-name{font-size:13px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+.protocol-card .card-category{display:block;font-size:11px;font-weight:600;opacity:.72;margin-top:6px}
+.protocol-empty{grid-column:1/-1;min-height:280px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:25px}
+.list{border-top:1px solid var(--line);padding:7px;overflow:auto;flex:1}
 .item{display:block;width:100%;text-align:left;border:0;background:white;padding:10px;border-radius:8px;color:var(--ink)}
 .item:hover,.item.active{background:var(--soft);color:var(--blue)}
 .item b{display:block;font-size:13px}
@@ -122,6 +120,8 @@ input:focus,textarea:focus,select:focus,.editor:focus{border-color:#76bddd;box-s
 .editor blockquote blockquote{margin-left:18px}
 .smallhint{font-size:12px;color:var(--muted);margin-top:5px}
 [hidden]{display:none!important}
+@media(max-width:1100px){.protocol-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.protocol-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.protocol-card{min-height:94px;padding:10px;gap:8px}.protocol-card .card-name{font-size:12px}.protocol-card .card-icon{width:28px;height:28px;flex-basis:28px;font-size:15px}}
 @media(max-width:850px){
 header{padding:12px}.brand{font-size:19px}
 nav{padding:0 7px}.tab{padding:0 9px;font-size:12px}
@@ -168,7 +168,7 @@ main{padding:12px}.workspace{grid-template-columns:1fr}
 </div>
 <div class="flabel">THƯ MỤC PHÂN LOẠI</div>
 <div class="folders" id="folders"></div>
-<div class="foot" id="total">Chọn thư mục để xem các ô protocol</div>
+<div class="foot" id="total">0 protocol</div>
 </aside>
 <section class="panel">
 <div class="panelhead">
@@ -180,7 +180,7 @@ main{padding:12px}.workspace{grid-template-columns:1fr}
 </div>
 </div>
 <div class="body" id="body">
-<div class="welcome"><div><div class="emoji">📋</div><h2>Chưa có protocol được chọn</h2><p>Chọn một ô protocol để xem nội dung hoặc nhập protocol mới.</p></div></div>
+<div class="welcome"><div><div class="emoji">📋</div><h2>Chưa có protocol được chọn</h2><p>Chọn protocol ở danh sách bên trái hoặc nhập protocol mới.</p></div></div>
 </div>
 </section>
 </section>
@@ -212,6 +212,7 @@ main{padding:12px}.workspace{grid-template-columns:1fr}
 </div>
 <div class="body" id="cBody">
 <div class="welcome"><div><div class="emoji">🦴</div><h2>Kho phân loại, phân độ CTCH</h2><p>Chọn một mục bên trái hoặc thêm nội dung mới.</p></div></div>
+</div>
 </section>
 </section>
 </main>
@@ -256,6 +257,7 @@ let activeId=null,cActiveId=null;
 let folder="Tất cả",editingId=null,cEditingId=null;
 let images=[],cImages=[];
 let modalAction=null,timer;
+let protocolView="grid";
 let cloudReady=false,refreshBusy=false;
 let saveQueue=Promise.resolve();
 
@@ -289,8 +291,7 @@ createdAt:x.createdAt??Date.now(),
 updatedAt:x.updatedAt??Date.now()
 };
 }
-
-function normalizeC(x){
+ function normalizeC(x){
 if(!x||typeof x!=="object")return null;
 let cat=String(x.category??x.categories??"Khác");
 if(Array.isArray(x.categories))cat=x.categories[0]||"Khác";
@@ -318,11 +319,6 @@ return a.map(fn).filter(Boolean);
 }
 function writeLocal(){
 try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){console.warn(e);}
- 
-**Phần 2/3** — tiếp tục ngay sau dòng cuối của Phần 1, không xóa hoặc lặp lại đoạn trước:
-
-```html
-```html
 try{localStorage.setItem(CKEY,JSON.stringify(cData));}catch(e){console.warn(e);}
 }
 
@@ -473,6 +469,7 @@ function renderList(){
 $("total").textContent=data.length+" protocol · Chọn thư mục để xem dạng ô";
 }
 function render(){renderFolders();renderList();}
+
 function showWelcome(){
 editingId=null;
 activeId=null;
@@ -480,8 +477,8 @@ $("detailActions").hidden=true;
 const items=filtered();
 $("heading").textContent=(folder==="Tất cả"?"Tất cả protocol":folder)+" · "+items.length+" mục";
 if(!items.length){
-  $("body").innerHTML=`<div class="protocol-grid"><div class="protocol-empty"><div><div style="font-size:42px">📂</div><h3 style="color:var(--ink);margin:10px 0 5px">Chưa có protocol phù hợp</h3><p>Chọn thư mục khác, thay đổi từ khóa tìm kiếm hoặc nhập protocol mới.</p></div></div></div>`;
-  return;
+$("body").innerHTML=`<div class="protocol-grid"><div class="protocol-empty"><div><div style="font-size:42px">📂</div><h3 style="color:var(--ink);margin:10px 0 5px">Chưa có protocol phù hợp</h3><p>Chọn thư mục khác, thay đổi từ khóa tìm kiếm hoặc nhập protocol mới.</p></div></div></div>`;
+return;
 }
 const colors=["#e8f4ff","#eaf7ef","#fff5dc","#f1ebff","#ffedf0","#e8f7f7"];
 $("body").innerHTML=`<div class="protocol-grid">${items.map((p,i)=>`
@@ -490,6 +487,7 @@ $("body").innerHTML=`<div class="protocol-grid">${items.map((p,i)=>`
 </button>`).join("")}</div>`;
 $("body").querySelectorAll("[data-card-id]").forEach(b=>b.onclick=()=>select(b.dataset.cardId));
 }
+
 function select(id){
 let p=data.find(x=>x.id===id);if(!p)return;
 activeId=id;editingId=null;renderList();
@@ -504,6 +502,7 @@ ${p.images.length?`<div class="section"><h3>HÌNH ẢNH ĐÍNH KÈM (${p.images.
 <div class="section" style="color:#8796a5;font-size:11px">Cập nhật: ${new Date(p.updatedAt).toLocaleString("vi-VN")}</div>`;
 $("body").querySelectorAll("[data-image]").forEach((im,i)=>im.onclick=()=>openImage(p.images[i]));
 }
+
 function openImage(src){
 $("lightboxImg").src=src;$("lightbox").classList.add("show");
 }
@@ -594,8 +593,7 @@ ${p.images.length?`<div class="section"><h3>HÌNH ẢNH ĐÍNH KÈM (${p.images.
 <div class="section" style="color:#8796a5;font-size:11px">Cập nhật: ${new Date(p.updatedAt).toLocaleString("vi-VN")}</div>`;
 $("cBody").querySelectorAll("[data-cimage]").forEach((im,i)=>im.onclick=()=>openImage(p.images[i]));
 }
-
-function openCForm(p=null){
+ function openCForm(p=null){
 cEditingId=p?.id??null;cImages=p?[...p.images]:[];
 $("cHeading").textContent=p?"Chỉnh sửa phân loại, phân độ":"Thêm phân loại, phân độ";
 $("cActions").hidden=true;renderCForm(p);
@@ -653,10 +651,6 @@ let name=$("cName").value.trim();
 let category=$("cCategory").value;
 let content=sanitizeHtml($("cEditor").innerHTML);
 if(!name||!stripHtml(content).trim()){
- 
-**Phần 3/3** — đây là phần cuối. Ghép tiếp ngay sau Phần 2:
-
-```html
 toast("Vui lòng nhập tên và nội dung phân loại, phân độ.");
 return;
 }
