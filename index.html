@@ -6,6 +6,8 @@
 <title>CÔNG CỤ Y KHOA</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{--blue:#087fbd;--ink:#19334b;--muted:#708398;--line:#dce6ef;--bg:#f2f6fa;--soft:#eaf6fc;--red:#c94343}
 *{box-sizing:border-box}
@@ -31,10 +33,6 @@ main{padding:18px 22px;max-width:1800px;margin:auto}
 input:focus,textarea:focus,select:focus,.editor:focus{border-color:#76bddd;box-shadow:0 0 0 3px #087fbd18}
 .flabel{font-size:12px;font-weight:800;letter-spacing:.6px;color:var(--muted);padding:15px 15px 6px}
 .folders{padding:0 8px 9px;display:grid;gap:3px}
-.folder{border:0;background:none;text-align:left;padding:10px;border-radius:9px;display:flex;justify-content:space-between;font-weight:600;color:var(--ink)}
-.folder.active{background:var(--soft);color:var(--blue)}
-.count{font-size:12px;background:#e8eef4;border-radius:20px;padding:3px 8px}
-.folder.active .count{background:#cceafa}
 /* LƯỚI THẺ PROTOCOL */
 .protocol-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-content:start}
 .protocol-card{min-height:104px;border:1px solid transparent;border-radius:13px;padding:14px;text-align:left;display:flex;align-items:flex-start;gap:10px;color:var(--ink);transition:transform .15s,box-shadow .15s,border-color .15s;box-shadow:0 2px 8px #18334b0a}
@@ -43,6 +41,10 @@ input:focus,textarea:focus,select:focus,.editor:focus{border-color:#76bddd;box-s
 .protocol-card .card-name{font-size:13px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
 .protocol-card .card-category{display:block;font-size:11px;font-weight:600;opacity:.72;margin-top:6px}
 .protocol-empty{grid-column:1/-1;min-height:280px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:25px}
+.folder{border:0;background:none;text-align:left;padding:10px;border-radius:9px;display:flex;justify-content:space-between;font-weight:600;color:var(--ink)}
+.folder.active{background:var(--soft);color:var(--blue)}
+.count{font-size:12px;background:#e8eef4;border-radius:20px;padding:3px 8px}
+.folder.active .count{background:#cceafa}
 .list{border-top:1px solid var(--line);padding:7px;overflow:auto;flex:1}
 .item{display:block;width:100%;text-align:left;border:0;background:white;padding:10px;border-radius:8px;color:var(--ink)}
 .item:hover,.item.active{background:var(--soft);color:var(--blue)}
@@ -130,6 +132,29 @@ main{padding:12px}.workspace{grid-template-columns:1fr}
 .thumbs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .detailimgs{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* TAB ĐIỆN TIM */
+.ecg-wrap{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start}
+.ecg-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:17px;min-width:0}
+.ecg-card h3{margin:0 0 12px;font-size:16px}
+.ecg-field{display:grid;gap:6px;margin:12px 0}
+.ecg-field label{font-size:13px;font-weight:700}
+.ecg-field input{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px}
+.ecg-note{font-size:12px;color:var(--muted);line-height:1.6}
+.ecg-qr{display:grid;place-items:center;min-height:190px;margin:12px 0;padding:12px;background:#f8fbfd;border:1px dashed #b8d5e5;border-radius:12px}
+.ecg-qr canvas,.ecg-qr img{max-width:100%;height:auto}
+.ecg-images{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.ecg-image-card{border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
+.ecg-image-card img{width:100%;height:190px;object-fit:contain;background:#f5f7f9;border-radius:8px}
+.ecg-image-card .ecg-tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ecg-image-card .ecg-tools button{padding:7px 9px;font-size:12px}
+.ecg-image-card input[type=range]{width:100%}
+.ecg-upload-screen{max-width:650px;margin:20px auto}
+.ecg-upload-screen .ecg-card{text-align:center;padding:24px}
+.ecg-upload-screen input[type=file]{display:block;width:100%;margin:18px 0}
+.ecg-status{font-size:13px;margin-top:10px;white-space:pre-wrap}
+.ecg-url{font-size:11px;overflow-wrap:anywhere;color:var(--muted)}
+@media(max-width:850px){.ecg-wrap{grid-template-columns:1fr}.ecg-images{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 </style>
 </head>
 <body>
@@ -157,6 +182,7 @@ main{padding:12px}.workspace{grid-template-columns:1fr}
 <nav>
 <button class="tab active" data-tab="protocol">Protocol phẫu thuật, thủ thuật</button>
 <button class="tab" data-tab="classification">Phân loại, phân độ trong CTCH</button>
+<button class="tab" data-tab="ecg">Điện tim</button>
 </nav>
 
 <main>
@@ -168,6 +194,7 @@ main{padding:12px}.workspace{grid-template-columns:1fr}
 </div>
 <div class="flabel">THƯ MỤC PHÂN LOẠI</div>
 <div class="folders" id="folders"></div>
+<div class="list" id="list"></div>
 <div class="foot" id="total">0 protocol</div>
 </aside>
 <section class="panel">
@@ -215,6 +242,51 @@ main{padding:12px}.workspace{grid-template-columns:1fr}
 </div>
 </section>
 </section>
+
+<section id="ecgTab" hidden>
+  <div id="ecgAdminView">
+    <div class="ecg-wrap">
+      <div class="ecg-card">
+        <h3>📱 Tạo mã QR nhận ảnh ECG</h3>
+        <p class="ecg-note">Mỗi mã QR tạo một phiên riêng. Người dùng quét mã bằng điện thoại để gửi ảnh ECG về máy tính đang mở công cụ này.</p>
+        <div class="ecg-field">
+          <label for="ecgAdminPin">Mã quản trị ECG</label>
+          <input id="ecgAdminPin" type="password" inputmode="numeric" placeholder="Nhập mã ECG_ADMIN_PIN trong Supabase">
+        </div>
+        <div class="btnrow">
+          <button class="btn primary" id="ecgCreate">＋ Tạo mới QR</button>
+          <button class="btn" id="ecgRefresh" disabled>↻ Làm mới danh sách</button>
+        </div>
+        <div class="ecg-qr" id="ecgQr"><span class="ecg-note">QR sẽ xuất hiện tại đây sau khi tạo phiên.</span></div>
+        <div class="ecg-url" id="ecgSessionInfo"></div>
+        <p class="ecg-note">Phiên có hiệu lực 24 giờ. Mỗi phiên nhận tối đa 10 ảnh, mỗi ảnh tối đa 15 MB. Không chia sẻ đường dẫn QR cho người không có nhiệm vụ.</p>
+      </div>
+      <div class="ecg-card">
+        <h3>🩺 Ảnh ECG đã nhận</h3>
+        <p class="ecg-note" id="ecgImageSummary">Chưa có phiên QR được tạo.</p>
+        <div class="btnrow" style="margin-bottom:12px">
+          <button class="btn" id="ecgPdf" disabled>↓ Tải tất cả ảnh thành PDF</button>
+        </div>
+        <div class="ecg-images" id="ecgImages">
+          <div class="empty">Tạo QR để bắt đầu nhận ảnh ECG.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="ecgPhoneView" class="ecg-upload-screen" hidden>
+    <div class="ecg-card">
+      <div style="font-size:38px">🩺</div>
+      <h2 style="margin:8px 0">Gửi ảnh điện tim</h2>
+      <p class="ecg-note">Chọn một hoặc nhiều ảnh ECG từ điện thoại. Ảnh gốc được tải lên máy chủ; thao tác chỉnh sửa trên máy tính không làm thay đổi ảnh gốc.</p>
+      <input type="file" id="ecgPhoneFiles" accept="image/jpeg,image/png,image/webp" multiple>
+      <button class="btn primary" id="ecgPhoneUpload" style="width:100%">Tải ảnh lên</button>
+      <div class="ecg-status" id="ecgPhoneStatus"></div>
+      <p class="ecg-note">Chỉ gửi ảnh đúng phiên được cung cấp. Không gửi ảnh có thông tin bệnh nhân nếu chưa được phép theo quy định của đơn vị.</p>
+    </div>
+  </div>
+</section>
+
 </main>
 
 <div class="toast" id="toast"></div>
@@ -224,695 +296,775 @@ main{padding:12px}.workspace{grid-template-columns:1fr}
 <p id="modalText"></p>
 <div class="modalfoot">
 <button class="btn" id="cancelModal">Hủy</button>
-<button class="btn danger" id="confirmModal">Xác nhận</button>
+<button class="btn primary" id="confirmModal">Xác nhận</button>
 </div>
 </div>
 </div>
+
 <div class="lightbox" id="lightbox">
 <button id="closeLightbox">×</button>
-<img id="lightboxImg" alt="Ảnh đính kèm">
+<img id="lightboxImg" alt="Ảnh xem trước">
 </div>
 
 <script>
 (()=>{
 "use strict";
 
-/* CẤU HÌNH KẾT NỐI */
 const SUPABASE_URL="https://nwvfgjtcbntslngbpehk.supabase.co";
 const SUPABASE_KEY="sb_publishable_NYRCy_JekP7D8vxrc5Zojg_UVM6NcJg";
 const PIN="12345";
-
-const KEY="cong_cu_y_khoa_protocols_vi_v3";
-const CKEY="cong_cu_y_khoa_ctch_classifications_v1";
-const TABLE="medical_protocols";
-const CTABLE="ctch_classifications";
-
+const TABLE_P="medical_protocols";
+const TABLE_C="ctch_classifications";
+const ECG_FUNCTION_URL=SUPABASE_URL+"/functions/v1/ecg-upload";
 const CATS=["Chi trên","Chi dưới","Ngoại Tổng hợp","Phẫu thuật khác","Thủ thuật khác"];
-const CCATS=["Chi trên","Chi dưới","Khác"];
 const $=id=>document.getElementById(id);
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-let data=[],cData=[];
-let activeId=null,cActiveId=null;
-let folder="Tất cả",editingId=null,cEditingId=null;
-let images=[],cImages=[];
-let modalAction=null,timer;
-let protocolView="grid";
-let cloudReady=false,refreshBusy=false;
-let saveQueue=Promise.resolve();
-
-const uid=prefix=>prefix+"_"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-
-function toast(s){
-$("toast").textContent=s;
-$("toast").classList.add("show");
-clearTimeout(timer);
-timer=setTimeout(()=>$("toast").classList.remove("show"),3200);
-}
-function setStatus(s){$("syncStatus").textContent=s;}
-
-function normalize(x){
-if(!x||typeof x!=="object")return null;
-let cats=x.categories??x.category??x.groups??[];
-if(typeof cats==="string")cats=[cats];
-if(!Array.isArray(cats))cats=[];
-let pics=x.images??x.photos??[];
-if(!Array.isArray(pics))pics=[];
-let firstCategory=CATS.find(v=>cats.includes(v));
-return{
-id:String(x.id??uid("p")),
-name:String(x.name??x.title??x.ten??""),
-categories:firstCategory?[firstCategory]:[],
-content:String(x.content??x.protocol??x.noiDung??""),
-notes:String(x.notes??x.note??x.ghiChu??""),
-images:pics.slice(0,4).map(v=>typeof v==="string"?v:(v?.dataUrl??v?.src??"")).filter(Boolean),
-createdAt:x.createdAt??Date.now(),
-updatedAt:x.updatedAt??Date.now()
+const toast=msg=>{
+  $("toast").textContent=msg;
+  $("toast").classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer=setTimeout(()=>$("toast").classList.remove("show"),2600);
 };
-}
- function normalizeC(x){
-if(!x||typeof x!=="object")return null;
-let cat=String(x.category??x.categories??"Khác");
-if(Array.isArray(x.categories))cat=x.categories[0]||"Khác";
-if(!CCATS.includes(cat))cat="Khác";
-let pics=x.images??[];
-if(!Array.isArray(pics))pics=[];
-return{
-id:String(x.id??uid("c")),
-name:String(x.name??x.title??""),
-category:cat,
-content:String(x.content??""),
-notes:String(x.notes??""),
-images:pics.slice(0,4).map(v=>typeof v==="string"?v:(v?.dataUrl??v?.src??"")).filter(Boolean),
-createdAt:x.createdAt??Date.now(),
-updatedAt:x.updatedAt??Date.now()
-};
-}
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-function readLocal(key,fn){
-try{
-let a=JSON.parse(localStorage.getItem(key)||"[]");
-if(!Array.isArray(a))a=[];
-return a.map(fn).filter(Boolean);
-}catch(e){return[];}
-}
-function writeLocal(){
-try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){console.warn(e);}
-try{localStorage.setItem(CKEY,JSON.stringify(cData));}catch(e){console.warn(e);}
-}
+let protocols=[];
+let classifications=[];
+let folder="Tất cả";
+let activeId=null;
+let activeCId=null;
+let editingId=null;
+let editingCId=null;
+let images=[];
+let cImages=[];
+let cEditorValue="";
 
-async function uploadRows(table,arr){
-const rows=arr.map(p=>({
-id:p.id,
-payload:p,
-updated_at:new Date(p.updatedAt||Date.now()).toISOString()
-}));
-if(!rows.length)return;
-const {error}=await db.from(table).upsert(rows,{onConflict:"id"});
-if(error)throw error;
-}
-
-async function saveTable(table,arr){
-if(!cloudReady){
-toast("Máy chủ chưa sẵn sàng. Vui lòng thử lại.");
-return false;
-}
-const snapshot=arr.map(p=>({...p}));
-saveQueue=saveQueue.catch(()=>{}).then(()=>uploadRows(table,snapshot));
-try{
-await saveQueue;
-writeLocal();
-setStatus("Đã đồng bộ");
-return true;
-}catch(err){
-console.error(err);
-setStatus("Lỗi đồng bộ");
-toast("Lỗi lưu dữ liệu: "+(err.message||"Kiểm tra Internet"));
-return false;
-}
-}
-
-async function cloudLoadTable(table,normalizer,localKey){
-const {data:rows,error}=await db.from(table).select("id,payload,updated_at");
-if(error)throw error;
-let cloud=(rows||[]).map(r=>normalizer(r.payload)).filter(Boolean);
-if(!cloud.length){
-let local=readLocal(localKey,normalizer);
-if(local.length){
-await uploadRows(table,local);
-cloud=local;
-}
-}
-return cloud;
-}
-
-async function cloudLoad(){
-setStatus("Đang tải dữ liệu...");
-const [protocols,classifications]=await Promise.all([
-cloudLoadTable(TABLE,normalize,KEY),
-cloudLoadTable(CTABLE,normalizeC,CKEY)
-]);
-data=protocols;
-cData=classifications;
-cloudReady=true;
-writeLocal();
-render();
-renderC();
-showWelcome();
-showCWelcome();
-setStatus("Đã kết nối · "+data.length+" protocol · "+cData.length+" mục CTCH");
-}
-
-async function refreshCloud(){
-if(!cloudReady||refreshBusy||editingId||cEditingId)return;
-refreshBusy=true;
-try{
-const [pRows,cRows]=await Promise.all([
-db.from(TABLE).select("id,payload,updated_at"),
-db.from(CTABLE).select("id,payload,updated_at")
-]);
-if(pRows.error)throw pRows.error;
-if(cRows.error)throw cRows.error;
-data=(pRows.data||[]).map(r=>normalize(r.payload)).filter(Boolean);
-cData=(cRows.data||[]).map(r=>normalizeC(r.payload)).filter(Boolean);
-writeLocal();
-render();
-renderC();
-if(activeId){
-if(data.some(p=>p.id===activeId))select(activeId);
-else{activeId=null;showWelcome();}
-}else{showWelcome();}
-if(cActiveId){
-if(cData.some(p=>p.id===cActiveId))selectC(cActiveId);
-else{cActiveId=null;showCWelcome();}
-}
-setStatus("Đã đồng bộ · "+data.length+" protocol · "+cData.length+" mục CTCH");
-}catch(e){
-console.error(e);
-setStatus("Mất kết nối tạm thời");
-}finally{refreshBusy=false;}
-}
-
-async function cloudDelete(table,id){
-const {error}=await db.from(table).delete().eq("id",id);
-if(error){
-console.error(error);
-toast("Chưa xóa được trên máy chủ: "+error.message);
-return false;
-}
-return true;
-}
-
-/* ĐĂNG NHẬP PIN */
-function unlock(){
-if($("pinInput").value===PIN){
-$("loginScreen").hidden=true;
-sessionStorage.setItem("cong_cu_y_khoa_unlocked","1");
-}else{
-$("pinError").textContent="Mã PIN chưa đúng. Vui lòng thử lại.";
-$("pinInput").select();
-}
-}
-$("pinButton").onclick=unlock;
-$("pinInput").addEventListener("keydown",e=>{if(e.key==="Enter")unlock();});
-if(sessionStorage.getItem("cong_cu_y_khoa_unlocked")==="1")$("loginScreen").hidden=true;
-
-/* CHUYỂN TAB */
-function showTab(t){
-$("protocolTab").hidden=t!=="protocol";
-$("classificationTab").hidden=t!=="classification";
-document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
+function showTab(tab){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  $("protocolTab").hidden=tab!=="protocol";
+  $("classificationTab").hidden=tab!=="classification";
+  $("ecgTab").hidden=tab!=="ecg";
+  if(tab==="ecg")initECG();
 }
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
+$("pinButton").onclick=checkPin;
+$("pinInput").addEventListener("keydown",e=>{if(e.key==="Enter")checkPin()});
+function checkPin(){
+  if($("pinInput").value===PIN){
+    $("loginScreen").hidden=true;
+    loadAll();
+  }else{
+    $("pinError").textContent="Mã PIN không đúng.";
+    $("pinInput").value="";
+  }
+}
+
+async function loadAll(){
+  $("syncStatus").textContent="Đang tải dữ liệu...";
+  try{
+    const [p,c]=await Promise.all([
+      client.from(TABLE_P).select("*").order("updated_at",{ascending:false}),
+      client.from(TABLE_C).select("*").order("updated_at",{ascending:false})
+    ]);
+    if(p.error)throw p.error;
+    if(c.error)throw c.error;
+    protocols=(p.data||[]).map(x=>normalize(x.payload||x));
+    classifications=(c.data||[]).map(x=>normalizeC(x.payload||x));
+    render();
+    renderC();
+    $("syncStatus").textContent="Đã đồng bộ dữ liệu";
+  }catch(e){
+    console.error(e);
+    $("syncStatus").textContent="Lỗi kết nối dữ liệu";
+    toast("Không tải được dữ liệu Supabase: "+(e.message||"Lỗi kết nối"));
+  }
+}
+
+function normalize(x){
+  return {
+    id:x.id||crypto.randomUUID(),
+    name:String(x.name||""),
+    category:String(x.category||x.categories?.[0]||"Chi trên"),
+    content:String(x.content||""),
+    notes:String(x.notes||""),
+    images:Array.isArray(x.images)?x.images:[],
+    updatedAt:x.updatedAt||x.updated_at||new Date().toISOString()
+  };
+}
+function normalizeC(x){
+  let cat=String(x.category??x.categories??"Khác");
+  if(Array.isArray(x.categories))cat=x.categories[0]||"Khác";
+  return {
+    id:x.id||crypto.randomUUID(),
+    name:String(x.name||""),
+    category:cat,
+    content:String(x.content||""),
+    notes:String(x.notes||""),
+    images:Array.isArray(x.images)?x.images:[],
+    updatedAt:x.updatedAt||x.updated_at||new Date().toISOString()
+  };
+}
+
+async function saveP(p){
+  p.updatedAt=new Date().toISOString();
+  const {error}=await client.from(TABLE_P).upsert({
+    id:p.id,
+    payload:p,
+    updated_at:p.updatedAt
+  });
+  if(error)throw error;
+}
+async function saveC(p){
+  p.updatedAt=new Date().toISOString();
+  const {error}=await client.from(TABLE_C).upsert({
+    id:p.id,
+    payload:p,
+    updated_at:p.updatedAt
+  });
+  if(error)throw error;
+}
+async function deleteP(id){
+  const {error}=await client.from(TABLE_P).delete().eq("id",id);
+  if(error)throw error;
+}
+async function deleteC(id){
+  const {error}=await client.from(TABLE_C).delete().eq("id",id);
+  if(error)throw error;
+}
+
 /* ================= PROTOCOL ================= */
-function renderFolders(){
-$("folders").innerHTML=["Tất cả",...CATS].map(f=>`
-<button class="folder ${folder===f?"active":""}" data-folder="${esc(f)}">
-<span>${f==="Tất cả"?"▦　":"📁　"}${esc(f)}</span>
-<span class="count">${f==="Tất cả"?data.length:data.filter(p=>p.categories.includes(f)).length}</span>
-</button>`).join("");
-$("folders").querySelectorAll("[data-folder]").forEach(b=>{
-b.onclick=()=>{
-folder=b.dataset.folder;activeId=null;render();showWelcome();
-};
-});
-}
+
 function filtered(){
-let q=$("search").value.trim().toLocaleLowerCase("vi");
-return data.filter(p=>(folder==="Tất cả"||p.categories.includes(folder))&&
-(!q||p.name.toLocaleLowerCase("vi").includes(q)||p.content.toLocaleLowerCase("vi").includes(q)))
-.sort((a,b)=>a.name.localeCompare(b.name,"vi"));
+  const q=$("search").value.trim().toLowerCase();
+  return protocols.filter(p=>
+    (folder==="Tất cả"||p.category===folder)&&
+    (!q||p.name.toLowerCase().includes(q)||p.content.toLowerCase().includes(q))
+  );
 }
-function renderList(){
-$("total").textContent=data.length+" protocol · Chọn thư mục để xem dạng ô";
+function render(){
+  $("folders").innerHTML=["Tất cả",...CATS].map(c=>{
+    const n=c==="Tất cả"?protocols.length:protocols.filter(p=>p.category===c).length;
+    return `<button class="folder ${folder===c?"active":""}" data-folder="${esc(c)}">
+      <span>${esc(c)}</span><span class="count">${n}</span>
+    </button>`;
+  }).join("");
+  $("folders").querySelectorAll("[data-folder]").forEach(b=>b.onclick=()=>{
+    folder=b.dataset.folder;
+    activeId=null;
+    render();
+    showWelcome();
+  });
+  $("total").textContent=protocols.length+" protocol";
+  renderProtocolCards();
 }
-function render(){renderFolders();renderList();}
-
+const cardColors=["#e8f5ff","#eaf8f0","#fff3e7","#f2edff","#fff0f3","#e9f7f7","#f5f2e9"];
+const cardIcons=["🩺","🦴","🏥","🩻","✚","📋","🔹"];
+function renderProtocolCards(){
+  const a=filtered();
+  $("list").innerHTML=a.length?`<div class="protocol-grid">${a.map((p,i)=>`
+    <button class="protocol-card" data-id="${esc(p.id)}" style="background:${cardColors[i%cardColors.length]}">
+      <span class="card-icon">${cardIcons[i%cardIcons.length]}</span>
+      <span><span class="card-name">${esc(p.name)}</span>
+      <span class="card-category">${esc(p.category)}</span></span>
+    </button>`).join("")}</div>`:
+    `<div class="protocol-grid"><div class="protocol-empty"><div>
+      <div style="font-size:40px">📂</div>
+      <h3 style="color:var(--ink);margin:10px 0 5px">Chưa có protocol phù hợp</h3>
+      <p>Chọn thư mục khác, thay đổi từ khóa tìm kiếm hoặc nhập protocol mới.</p>
+    </div></div></div>`;
+  $("list").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>select(b.dataset.id));
+}
 function showWelcome(){
-editingId=null;
-activeId=null;
-$("detailActions").hidden=true;
-const items=filtered();
-$("heading").textContent=(folder==="Tất cả"?"Tất cả protocol":folder)+" · "+items.length+" mục";
-if(!items.length){
-$("body").innerHTML=`<div class="protocol-grid"><div class="protocol-empty"><div><div style="font-size:42px">📂</div><h3 style="color:var(--ink);margin:10px 0 5px">Chưa có protocol phù hợp</h3><p>Chọn thư mục khác, thay đổi từ khóa tìm kiếm hoặc nhập protocol mới.</p></div></div></div>`;
-return;
+  $("heading").textContent="Kho protocol";
+  $("detailActions").hidden=true;
+  $("body").innerHTML=`<div class="welcome"><div>
+    <div class="emoji">📋</div><h2>Chọn một protocol</h2>
+    <p>Chọn một thẻ protocol để xem nội dung chi tiết.</p>
+  </div></div>`;
 }
-const colors=["#e8f4ff","#eaf7ef","#fff5dc","#f1ebff","#ffedf0","#e8f7f7"];
-$("body").innerHTML=`<div class="protocol-grid">${items.map((p,i)=>`
-<button type="button" class="protocol-card" data-card-id="${esc(p.id)}" style="background:${colors[i%colors.length]}">
-<span class="card-icon">📄</span><span><span class="card-name">${esc(p.name)}</span><small class="card-category">${esc(p.categories?.[0]||"Chưa phân loại")}</small></span>
-</button>`).join("")}</div>`;
-$("body").querySelectorAll("[data-card-id]").forEach(b=>b.onclick=()=>select(b.dataset.cardId));
-}
-
 function select(id){
-let p=data.find(x=>x.id===id);if(!p)return;
-activeId=id;editingId=null;renderList();
-$("heading").textContent="Chi tiết protocol";
-$("detailActions").hidden=false;
-$("body").innerHTML=`
-<h1 class="detailtitle">${esc(p.name)}</h1>
-<div class="meta">${p.categories.map(c=>`<span class="tag">${esc(c)}</span>`).join("")||'<span class="tag">Chưa phân loại</span>'}</div>
-<div class="content">${esc(p.content)||"Chưa có nội dung protocol."}</div>
-${p.notes?`<div class="section"><h3>GHI CHÚ</h3><div class="content">${esc(p.notes)}</div></div>`:""}
-${p.images.length?`<div class="section"><h3>HÌNH ẢNH ĐÍNH KÈM (${p.images.length}/4)</h3><div class="detailimgs">${p.images.map((src,i)=>`<img src="${src}" data-image="${i}" alt="Ảnh ${i+1}">`).join("")}</div></div>`:""}
-<div class="section" style="color:#8796a5;font-size:11px">Cập nhật: ${new Date(p.updatedAt).toLocaleString("vi-VN")}</div>`;
-$("body").querySelectorAll("[data-image]").forEach((im,i)=>im.onclick=()=>openImage(p.images[i]));
+  const p=protocols.find(x=>x.id===id);
+  if(!p)return;
+  activeId=id;
+  $("heading").textContent=p.name;
+  $("detailActions").hidden=false;
+  $("body").innerHTML=`
+    <h2 class="detailtitle">${esc(p.name)}</h2>
+    <div class="meta"><span class="tag">${esc(p.category)}</span></div>
+    <div class="section"><h3>NỘI DUNG PROTOCOL</h3>
+      <div class="content">${esc(p.content)}</div></div>
+    ${p.notes?`<div class="section"><h3>GHI CHÚ</h3><div class="content">${esc(p.notes)}</div></div>`:""}
+    ${p.images.length?`<div class="section"><h3>HÌNH ẢNH ĐÍNH KÈM (${p.images.length}/4)</h3>
+      <div class="detailimgs">${p.images.map((src,i)=>`<img src="${src}" data-image="${i}" alt="Ảnh ${i+1}">`).join("")}</div></div>`:""}
+    <div class="section" style="color:#8796a5;font-size:11px">Cập nhật: ${new Date(p.updatedAt).toLocaleString("vi-VN")}</div>`;
+  $("body").querySelectorAll("[data-image]").forEach((im,i)=>im.onclick=()=>openImage(p.images[i]));
 }
-
 function openImage(src){
-$("lightboxImg").src=src;$("lightbox").classList.add("show");
+  $("lightboxImg").src=src;
+  $("lightbox").classList.add("show");
 }
 $("closeLightbox").onclick=()=>$("lightbox").classList.remove("show");
-$("lightbox").onclick=e=>{if(e.target===$("lightbox"))$("lightbox").classList.remove("show");};
+$("lightbox").onclick=e=>{if(e.target===$("lightbox"))$("lightbox").classList.remove("show")};
 
 function openForm(p=null){
-editingId=p?.id??null;images=p?[...p.images]:[];
-$("heading").textContent=p?"Chỉnh sửa protocol":"Nhập protocol mới";
-$("detailActions").hidden=true;renderForm(p);
+  editingId=p?.id??null;
+  images=p?[...p.images]:[];
+  $("heading").textContent=p?"Chỉnh sửa protocol":"Nhập protocol mới";
+  $("detailActions").hidden=true;
+  renderForm(p);
 }
 function renderForm(p=null){
-let selectedCategory=p?.categories?.[0]||"";
-$("body").innerHTML=`
-<form class="form" id="protocolForm">
-<div class="field"><label>Tên phẫu thuật, thủ thuật <span class="req">*</span></label>
-<input id="pname" required maxlength="180" placeholder="Nhập tên phẫu thuật, thủ thuật..." value="${esc(p?.name||"")}"></div>
-<div class="field"><label>Phân loại protocol <span class="req">*</span></label>
-<div class="category-options" id="categoryOptions">
-${CATS.map(c=>`<button type="button" class="category-choice ${selectedCategory===c?"active":""}" data-category="${esc(c)}">${esc(c)}</button>`).join("")}
-</div>
-<div class="tags" id="selectedTags">${selectedCategory?`<span class="tag">${esc(selectedCategory)}</span>`:""}</div>
-</div>
-<div class="field"><label>Nội dung protocol <span class="req">*</span></label>
-<textarea id="pcontent" required placeholder="Nhập nội dung protocol...">${esc(p?.content||"")}</textarea></div>
-<div class="field"><label>Ghi chú</label><textarea class="notes" id="pnotes" placeholder="Nhập ghi chú nếu có...">${esc(p?.notes||"")}</textarea></div>
-${imageUploadMarkup("upload","choose","imageFiles","imageCount","thumbs","Chọn ảnh từ máy tính")}
-<div class="formfoot"><button type="button" class="btn" id="cancelForm">Hủy</button><button type="submit" class="btn primary">✓ Lưu protocol</button></div>
-</form>`;
-
-$("categoryOptions").querySelectorAll("[data-category]").forEach(b=>{
-b.onclick=()=>{
-selectedCategory=b.dataset.category;
-$("categoryOptions").querySelectorAll("[data-category]").forEach(x=>x.classList.toggle("active",x.dataset.category===selectedCategory));
-$("selectedTags").innerHTML=`<span class="tag">${esc(selectedCategory)}</span>`;
-};
-});
-
-renderImages("imageCount","thumbs",images);
-bindImageUpload("upload","choose","imageFiles",()=>images,arr=>{images=arr;renderImages("imageCount","thumbs",images);});
-$("cancelForm").onclick=()=>{if(activeId)select(activeId);else showWelcome();};
-
-$("protocolForm").onsubmit=async e=>{
-e.preventDefault();
-let name=$("pname").value.trim();
-let cats=selectedCategory?[selectedCategory]:[];
-let content=$("pcontent").value.trim();
-if(!name||!cats.length||!content){toast("Vui lòng nhập tên, chọn một phân loại và điền nội dung protocol.");return;}
-let old=data.find(x=>x.id===editingId);
-let obj={id:old?.id||uid("p"),name,categories:cats,content,notes:$("pnotes").value.trim(),images:[...images],createdAt:old?.createdAt||Date.now(),updatedAt:Date.now()};
-let before=data;
-data=old?data.map(x=>x.id===old.id?obj:x):[obj,...data];
-if(!await saveTable(TABLE,data)){data=before;return;}
-activeId=obj.id;folder="Tất cả";render();select(obj.id);
-toast(old?"Đã cập nhật protocol.":"Đã lưu protocol.");
-};
+  $("body").innerHTML=`<form class="form" id="protocolForm">
+    <div class="field"><label>Tên phẫu thuật, thủ thuật <span class="req">*</span></label>
+      <input id="pname" required maxlength="180" placeholder="Nhập tên phẫu thuật, thủ thuật..." value="${esc(p?.name||"")}"></div>
+    <div class="field"><label>Phân loại protocol <span class="req">*</span></label>
+      <div class="category-options" id="categoryOptions">
+      ${CATS.map(c=>`<button type="button" class="category-choice ${(p?.category||"Chi trên")===c?"active":""}" data-category="${esc(c)}">${esc(c)}</button>`).join("")}
+      </div><input type="hidden" id="pcategory" value="${esc(p?.category||"Chi trên")}"></div>
+    <div class="field"><label>Nội dung protocol <span class="req">*</span></label>
+      <textarea id="pcontent" required placeholder="Nhập nội dung protocol...">${esc(p?.content||"")}</textarea></div>
+    <div class="field"><label>Ghi chú</label>
+      <textarea class="notes" id="pnotes" placeholder="Nhập ghi chú nếu có...">${esc(p?.notes||"")}</textarea></div>
+    <div class="field"><label>Hình ảnh đính kèm <span style="color:#8796a5;font-weight:400">(tối đa 4 ảnh)</span></label>
+      <div class="upload" id="upload"><div style="font-size:26px">🖼️</div>
+      <p>Tải ảnh từ máy tính hoặc dán ảnh bằng <b>Ctrl + V</b>.</p>
+      <p>Hỗ trợ tối đa 4 ảnh cho mỗi protocol.</p>
+      <input type="file" id="pfile" accept="image/*" multiple></div>
+      <div class="thumbs" id="pthumbs"></div></div>
+    <div class="formfoot"><button type="button" class="btn" id="pCancel">Hủy</button>
+      <button type="submit" class="btn primary">Lưu protocol</button></div>
+  </form>`;
+  $("categoryOptions").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    $("pcategory").value=b.dataset.category;
+    $("categoryOptions").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
+  });
+  bindImages("pfile","pthumbs",images,arr=>images=arr);
+  $("pCancel").onclick=()=>activeId?select(activeId):showWelcome();
+  $("protocolForm").onsubmit=saveProtocolForm;
 }
-
-/* ================= CÔNG CỤ CTCH ================= */
-function renderC(){
-let q=$("cSearch").value.trim().toLocaleLowerCase("vi");
-let f=$("cFilter").value;
-let arr=cData.filter(p=>(f==="Tất cả"||p.category===f)&&(!q||p.name.toLocaleLowerCase("vi").includes(q)||stripHtml(p.content).toLocaleLowerCase("vi").includes(q)))
-.sort((a,b)=>a.name.localeCompare(b.name,"vi"));
-$("cList").innerHTML=arr.length?arr.map(p=>`
-<button class="item ${p.id===cActiveId?"active":""}" data-cid="${esc(p.id)}">
-<b>${esc(p.name)}</b><small>${esc(p.category)}</small>
-</button>`).join(""):'<div class="empty">Chưa có nội dung phù hợp.</div>';
-$("cList").querySelectorAll("[data-cid]").forEach(b=>b.onclick=()=>selectC(b.dataset.cid));
-$("cTotal").textContent=cData.length+" mục";
-}
-function showCWelcome(){
-cEditingId=null;$("cActions").hidden=true;
-$("cHeading").textContent="Kho phân loại, phân độ CTCH";
-$("cBody").innerHTML=`<div class="welcome"><div><div class="emoji">🦴</div><h2>Kho phân loại, phân độ CTCH</h2><p>Chọn một mục bên trái hoặc thêm nội dung mới.</p></div></div>`;
-}
-function selectC(id){
-let p=cData.find(x=>x.id===id);if(!p)return;
-cActiveId=id;cEditingId=null;renderC();
-$("cHeading").textContent="Chi tiết phân loại, phân độ";
-$("cActions").hidden=false;
-$("cBody").innerHTML=`
-<h1 class="detailtitle">${esc(p.name)}</h1>
-<div class="meta"><span class="tag">${esc(p.category)}</span></div>
-<div class="content rich">${safeHtml(p.content)||"Chưa có nội dung."}</div>
-${p.notes?`<div class="section"><h3>GHI CHÚ</h3><div class="content">${esc(p.notes)}</div></div>`:""}
-${p.images.length?`<div class="section"><h3>HÌNH ẢNH ĐÍNH KÈM (${p.images.length}/4)</h3><div class="detailimgs">${p.images.map((src,i)=>`<img src="${src}" data-cimage="${i}" alt="Ảnh ${i+1}">`).join("")}</div></div>`:""}
-<div class="section" style="color:#8796a5;font-size:11px">Cập nhật: ${new Date(p.updatedAt).toLocaleString("vi-VN")}</div>`;
-$("cBody").querySelectorAll("[data-cimage]").forEach((im,i)=>im.onclick=()=>openImage(p.images[i]));
-}
- function openCForm(p=null){
-cEditingId=p?.id??null;cImages=p?[...p.images]:[];
-$("cHeading").textContent=p?"Chỉnh sửa phân loại, phân độ":"Thêm phân loại, phân độ";
-$("cActions").hidden=true;renderCForm(p);
-}
-function renderCForm(p=null){
-$("cBody").innerHTML=`
-<form class="form" id="cForm">
-<div class="field"><label>Tên phân loại, phân độ <span class="req">*</span></label>
-<input id="cName" required maxlength="180" placeholder="Ví dụ: Phân loại gãy xương..." value="${esc(p?.name||"")}"></div>
-<div class="field"><label>Nhóm phân loại <span class="req">*</span></label>
-<select id="cCategory" required>
-${CCATS.map(c=>`<option value="${esc(c)}" ${p?.category===c?"selected":""}>${esc(c)}</option>`).join("")}
-</select></div>
-<div class="field"><label>Nội dung <span class="req">*</span></label>
-<div class="editorToolbar">
-<button type="button" data-cmd="bold" title="In đậm"><b>B</b></button>
-<button type="button" data-cmd="italic" title="In nghiêng"><i>I</i></button>
-<button type="button" data-cmd="underline" title="Gạch chân"><u>U</u></button>
-<button type="button" data-cmd="insertUnorderedList" title="Gạch đầu dòng">• Danh sách</button>
-<button type="button" data-cmd="insertOrderedList" title="Đánh số">1. Danh sách</button>
-<button type="button" data-cmd="indent" title="Tăng thụt đầu dòng">→ Tăng thụt</button>
-<button type="button" data-cmd="outdent" title="Giảm thụt đầu dòng">← Giảm thụt</button>
-<label title="Màu chữ" style="display:flex;align-items:center;gap:4px;font-size:12px">Màu <input type="color" id="cColor" value="#19334b"></label>
-<button type="button" id="cClearFormat" title="Xóa định dạng">Tx</button>
-</div>
-<div id="cEditor" class="editor" contenteditable="true" data-placeholder="Nhập nội dung phân loại, phân độ...">${safeHtml(p?.content||"")}</div>
-<div class="smallhint">Có thể in đậm, in nghiêng, đổi màu chữ, tạo danh sách và tăng/giảm thụt đầu dòng nhiều cấp.</div>
-</div>
-<div class="field"><label>Ghi chú</label><textarea class="notes" id="cNotes" placeholder="Nhập ghi chú nếu có...">${esc(p?.notes||"")}</textarea></div>
-${imageUploadMarkup("cUpload","cChoose","cImageFiles","cImageCount","cThumbs","Chọn ảnh từ máy tính")}
-<div class="formfoot"><button type="button" class="btn" id="cCancel">Hủy</button><button type="submit" class="btn primary">✓ Lưu nội dung</button></div>
-</form>`;
-
-$("cBody").querySelectorAll("[data-cmd]").forEach(b=>{
-b.onclick=()=>{
-$("cEditor").focus();
-document.execCommand(b.dataset.cmd,false,null);
-};
-});
-$("cColor").oninput=e=>{
-$("cEditor").focus();
-document.execCommand("foreColor",false,e.target.value);
-};
-$("cClearFormat").onclick=()=>{
-$("cEditor").focus();
-document.execCommand("removeFormat",false,null);
-};
-bindImageUpload("cUpload","cChoose","cImageFiles",()=>cImages,arr=>{cImages=arr;renderImages("cImageCount","cThumbs",cImages);});
-renderImages("cImageCount","cThumbs",cImages);
-$("cCancel").onclick=()=>{if(cActiveId)selectC(cActiveId);else showCWelcome();};
-
-$("cForm").onsubmit=async e=>{
-e.preventDefault();
-let name=$("cName").value.trim();
-let category=$("cCategory").value;
-let content=sanitizeHtml($("cEditor").innerHTML);
-if(!name||!stripHtml(content).trim()){
-toast("Vui lòng nhập tên và nội dung phân loại, phân độ.");
-return;
-}
-let old=cData.find(x=>x.id===cEditingId);
-let obj={id:old?.id||uid("c"),name,category,content,notes:$("cNotes").value.trim(),images:[...cImages],createdAt:old?.createdAt||Date.now(),updatedAt:Date.now()};
-let before=cData;
-cData=old?cData.map(x=>x.id===old.id?obj:x):[obj,...cData];
-if(!await saveTable(CTABLE,cData)){cData=before;return;}
-cActiveId=obj.id;renderC();selectC(obj.id);
-toast(old?"Đã cập nhật nội dung.":"Đã lưu nội dung mới.");
-};
-};
-
-/* TRÌNH SOẠN THẢO: LỌC HTML, GIỮ ĐỊNH DẠNG CƠ BẢN */
-function sanitizeHtml(html){
-const allowed=["B","STRONG","I","EM","U","P","DIV","BR","UL","OL","LI","SPAN","BLOCKQUOTE"];
-const doc=new DOMParser().parseFromString(String(html||""),"text/html");
-function clean(node){
-[...node.childNodes].forEach(child=>{
-if(child.nodeType===Node.TEXT_NODE)return;
-if(child.nodeType!==Node.ELEMENT_NODE){child.remove();return;}
-if(!allowed.includes(child.tagName)){
-child.replaceWith(...child.childNodes);return;
-}
-[...child.attributes].forEach(a=>{
-if(child.tagName==="SPAN"&&a.name==="style"){
-let color=child.style.color;
-child.removeAttribute("style");
-if(color&&/^#[0-9a-f]{3,8}$/i.test(color))child.style.color=color;
-}else child.removeAttribute(a.name);
-});
-clean(child);
-});
-}
-clean(doc.body);
-return doc.body.innerHTML;
-}
-function safeHtml(html){return sanitizeHtml(html);}
-function stripHtml(html){
-let d=new DOMParser().parseFromString(String(html||""),"text/html");
-return d.body.textContent||"";
-}
-
-/* SAO CHÉP NỘI DUNG CÓ ĐỊNH DẠNG */
-async function copyRich(html,plain){
-try{
-if(navigator.clipboard&&window.ClipboardItem){
-let item=new ClipboardItem({
-"text/html":new Blob([html],{type:"text/html"}),
-"text/plain":new Blob([plain],{type:"text/plain"})
-});
-await navigator.clipboard.write([item]);
-return true;
-}
-}catch(e){console.warn(e);}
-try{
-await navigator.clipboard.writeText(plain);
-return true;
-}catch(e){
-let temp=document.createElement("textarea");
-temp.value=plain;temp.style.position="fixed";temp.style.opacity="0";
-document.body.appendChild(temp);temp.select();
-let ok=document.execCommand("copy");temp.remove();return ok;
-}
-}
-
-/* DÙNG CHUNG CHO TẢI ẢNH */
-function imageUploadMarkup(uploadId,chooseId,fileId,countId,thumbId,buttonText){
-return `<div class="field"><label>Hình ảnh đính kèm <span style="color:#8796a5;font-weight:400">(tối đa 4 ảnh)</span></label>
-<div class="upload" id="${uploadId}">
-<div style="font-size:26px">🖼️</div>
-<p>Tải ảnh từ máy tính hoặc dán ảnh bằng <b>Ctrl + V</b>.</p>
-<p>Hỗ trợ tối đa 4 ảnh cho mỗi mục.</p>
-<button type="button" class="btn" id="${chooseId}">＋ ${buttonText}</button>
-<input type="file" id="${fileId}" accept="image/*" multiple hidden>
-</div>
-<div class="foot" style="border:0;padding:8px 0" id="${countId}"></div>
-<div class="thumbs" id="${thumbId}"></div></div>`;
-}
-function renderImages(countId,thumbId,arr){
-$(countId).textContent=`Đã chọn ${arr.length}/4 ảnh.`;
-$(thumbId).innerHTML=arr.map((src,i)=>`<div class="thumb"><img src="${src}" alt="Ảnh ${i+1}"><button type="button" data-remove-image="${i}">×</button></div>`).join("");
-$(thumbId).querySelectorAll("[data-remove-image]").forEach(b=>{
-b.onclick=()=>{
-arr.splice(Number(b.dataset.removeImage),1);
-renderImages(countId,thumbId,arr);
-};
-});
+function bindImages(fileId,thumbId,arr,setArr){
+  const file=$(fileId),thumb=$(thumbId);
+  function draw(){
+    thumb.innerHTML=arr.map((src,i)=>`<div class="thumb"><img src="${src}">
+      <button type="button" data-remove="${i}">×</button></div>`).join("");
+    thumb.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{
+      arr.splice(Number(b.dataset.remove),1);setArr(arr);draw();
+    });
+  }
+  file.onchange=async()=>{
+    for(const f of [...file.files]){
+      if(arr.length>=4){toast("Chỉ được đính kèm tối đa 4 ảnh.");break;}
+      if(!f.type.startsWith("image/"))continue;
+      arr.push(await compressImage(f));
+    }
+    setArr(arr);draw();file.value="";
+  };
+  $("upload")?.addEventListener("paste",async e=>{
+    const items=[...(e.clipboardData?.items||[])];
+    for(const item of items){
+      if(item.type.startsWith("image/")&&arr.length<4){
+        const f=item.getAsFile();
+        if(f)arr.push(await compressImage(f));
+      }
+    }
+    setArr(arr);draw();
+  });
+  draw();
 }
 function compressImage(file){
-return new Promise((resolve,reject)=>{
-const reader=new FileReader();
-reader.onerror=()=>reject(new Error("Không đọc được ảnh"));
-reader.onload=()=>{
-const img=new Image();
-img.onerror=()=>reject(new Error("Ảnh không hợp lệ"));
-img.onload=()=>{
-const max=1400,scale=Math.min(1,max/Math.max(img.width,img.height));
-const canvas=document.createElement("canvas");
-canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
-const ctx=canvas.getContext("2d");
-ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
-ctx.drawImage(img,0,0,canvas.width,canvas.height);
-resolve(canvas.toDataURL("image/jpeg",0.78));
-};
-img.src=reader.result;
-};
-reader.readAsDataURL(file);
-});
+  return new Promise(resolve=>{
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        const max=1600,scale=Math.min(1,max/Math.max(img.width,img.height));
+        const canvas=document.createElement("canvas");
+        canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+        canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL("image/jpeg",.82));
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
-async function addFiles(files,getImages,setImages,countId,thumbId){
-let fs=files.filter(f=>f.type.startsWith("image/"));
-if(!fs.length)return;
-let arr=getImages();
-let room=4-arr.length;
-if(room<=0){toast("Mỗi mục chỉ được tối đa 4 ảnh.");return;}
-if(fs.length>room)toast("Chỉ thêm được "+room+" ảnh nữa (tối đa 4 ảnh).");
-for(const file of fs.slice(0,room)){
-try{
-const compressed=await compressImage(file);
-arr=getImages();
-if(arr.length<4){arr.push(compressed);setImages(arr);renderImages(countId,thumbId,arr);}
-}catch(e){toast("Không xử lý được một ảnh.");}
+async function saveProtocolForm(e){
+  e.preventDefault();
+  const p={
+    id:editingId||crypto.randomUUID(),
+    name:$("pname").value.trim(),
+    category:$("pcategory").value,
+    content:$("pcontent").value,
+    notes:$("pnotes").value,
+    images:[...images],
+    updatedAt:new Date().toISOString()
+  };
+  if(!p.name||!p.content.trim()){toast("Vui lòng nhập tên và nội dung protocol.");return;}
+  try{
+    await saveP(p);
+    const i=protocols.findIndex(x=>x.id===p.id);
+    if(i>=0)protocols[i]=p;else protocols.unshift(p);
+    folder=p.category;
+    render();select(p.id);toast("Đã lưu protocol.");
+  }catch(err){console.error(err);toast("Lỗi lưu protocol: "+err.message);}
 }
-}
-function bindImageUpload(uploadId,chooseId,fileId,getImages,setImages){
-$(chooseId).onclick=()=>$(fileId).click();
-$(fileId).onchange=e=>{
-addFiles([...e.target.files],getImages,setImages,
-fileId==="imageFiles"?"imageCount":"cImageCount",
-fileId==="imageFiles"?"thumbs":"cThumbs");
-e.target.value="";
-};
-const up=$(uploadId);
-up.ondragover=e=>{e.preventDefault();up.classList.add("drag");};
-up.ondragleave=()=>up.classList.remove("drag");
-up.ondrop=e=>{
-e.preventDefault();up.classList.remove("drag");
-addFiles([...e.dataTransfer.files],getImages,setImages,
-fileId==="imageFiles"?"imageCount":"cImageCount",
-fileId==="imageFiles"?"thumbs":"cThumbs");
-};
-}
-document.addEventListener("paste",e=>{
-let target=e.target;
-let inProtocol=$("protocolForm")&&$("protocolForm").contains(target);
-let inClassification=$("cForm")&&$("cForm").contains(target);
-if(!inProtocol&&!inClassification)return;
-let items=[...(e.clipboardData?.items||[])];
-let files=items.filter(i=>i.type.startsWith("image/")).map(i=>i.getAsFile()).filter(Boolean);
-if(!files.length)return;
-e.preventDefault();
-if(inProtocol)addFiles(files,()=>images,arr=>{images=arr;renderImages("imageCount","thumbs",images);},"imageCount","thumbs");
-else addFiles(files,()=>cImages,arr=>{cImages=arr;renderImages("cImageCount","cThumbs",cImages);},"cImageCount","cThumbs");
-});
-
-/* CÁC NÚT PROTOCOL */
 $("new").onclick=()=>openForm();
-$("search").oninput=()=>{activeId=null;showWelcome();};
-$("edit").onclick=()=>{let p=data.find(x=>x.id===activeId);if(p)openForm(p);};
-$("copy").onclick=async()=>{
-const p=data.find(x=>x.id===activeId);if(!p)return;
-const textToCopy=[p.name,"Phân loại: "+p.categories.join(", "),"",p.content,p.notes?"\nGhi chú:\n"+p.notes:""].join("\n");
-try{await navigator.clipboard.writeText(textToCopy);toast("Đã sao chép nội dung protocol.");}
-catch(e){
-let temp=document.createElement("textarea");temp.value=textToCopy;temp.style.position="fixed";temp.style.opacity="0";
-document.body.appendChild(temp);temp.select();let ok=document.execCommand("copy");temp.remove();
-toast(ok?"Đã sao chép nội dung protocol.":"Không sao chép được.");
-}
+$("search").oninput=()=>{activeId=null;renderProtocolCards();showWelcome()};
+$("edit").onclick=()=>{const p=protocols.find(x=>x.id===activeId);if(p)openForm(p)};
+$("copy").onclick=()=>{
+  const p=protocols.find(x=>x.id===activeId);if(!p)return;
+  navigator.clipboard.writeText(p.content).then(()=>toast("Đã sao chép nội dung protocol.")).catch(()=>toast("Không thể sao chép."));
 };
+$("delete").onclick=()=>confirmAction("Xóa protocol?","Bạn có chắc muốn xóa protocol này?",async()=>{
+  try{
+    await deleteP(activeId);
+    protocols=protocols.filter(x=>x.id!==activeId);
+    activeId=null;render();showWelcome();toast("Đã xóa protocol.");
+  }catch(e){toast("Lỗi xóa: "+e.message);}
+});
+ /* ================= PHÂN LOẠI CTCH ================= */
 
-/* CÁC NÚT CTCH */
+function renderC(){
+  const q=$("cSearch").value.trim().toLowerCase();
+  const cat=$("cFilter").value;
+  const a=classifications.filter(p=>
+    (cat==="Tất cả"||p.category===cat)&&
+    (!q||p.name.toLowerCase().includes(q)||stripHtml(p.content).toLowerCase().includes(q))
+  );
+  $("cTotal").textContent=classifications.length+" mục";
+  $("cList").innerHTML=a.length?a.map(p=>`
+    <button class="item ${activeCId===p.id?"active":""}" data-cid="${esc(p.id)}">
+      <b>${esc(p.name)}</b><small>${esc(p.category)}</small>
+    </button>`).join(""):`<div class="empty">Chưa có nội dung phù hợp.</div>`;
+  $("cList").querySelectorAll("[data-cid]").forEach(b=>b.onclick=()=>selectC(b.dataset.cid));
+}
+function stripHtml(s){
+  const d=document.createElement("div");d.innerHTML=s||"";return d.textContent||d.innerText||"";
+}
+function selectC(id){
+  const p=classifications.find(x=>x.id===id);if(!p)return;
+  activeCId=id;
+  $("cHeading").textContent=p.name;
+  $("cActions").hidden=false;
+  $("cBody").innerHTML=`
+    <h2 class="detailtitle">${esc(p.name)}</h2>
+    <div class="meta"><span class="tag">${esc(p.category)}</span></div>
+    <div class="section"><h3>NỘI DUNG</h3><div class="content rich">${sanitizeHtml(p.content)}</div></div>
+    ${p.notes?`<div class="section"><h3>GHI CHÚ</h3><div class="content">${esc(p.notes)}</div></div>`:""}
+    ${p.images.length?`<div class="section"><h3>HÌNH ẢNH ĐÍNH KÈM (${p.images.length}/4)</h3>
+      <div class="detailimgs">${p.images.map((src,i)=>`<img src="${src}" data-cimage="${i}" alt="Ảnh ${i+1}">`).join("")}</div></div>`:""}
+    <div class="section" style="color:#8796a5;font-size:11px">Cập nhật: ${new Date(p.updatedAt).toLocaleString("vi-VN")}</div>`;
+  $("cBody").querySelectorAll("[data-cimage]").forEach((im,i)=>im.onclick=()=>openImage(p.images[i]));
+  renderC();
+}
+function sanitizeHtml(html){
+  const doc=new DOMParser().parseFromString(String(html||""),"text/html");
+  doc.querySelectorAll("script,style,iframe,object,embed,link,meta").forEach(x=>x.remove());
+  doc.body.querySelectorAll("*").forEach(el=>{
+    [...el.attributes].forEach(a=>{
+      if(a.name.startsWith("on")||a.name==="src"||a.name==="href"||a.name==="style")el.removeAttribute(a.name);
+    });
+    if(el.tagName==="FONT"){
+      const color=el.getAttribute("color");
+      if(color&&/^#[0-9a-f]{3,8}$/i.test(color))el.style.color=color;
+    }
+  });
+  return doc.body.innerHTML;
+}
+function showCWelcome(){
+  $("cHeading").textContent="Kho phân loại, phân độ CTCH";
+  $("cActions").hidden=true;
+  $("cBody").innerHTML=`<div class="welcome"><div><div class="emoji">🦴</div>
+    <h2>Kho phân loại, phân độ CTCH</h2><p>Chọn một mục bên trái hoặc thêm nội dung mới.</p></div></div>`;
+}
+function openCForm(p=null){
+  editingCId=p?.id??null;
+  cImages=p?[...p.images]:[];
+  cEditorValue=p?.content||"";
+  $("cHeading").textContent=p?"Chỉnh sửa phân loại, phân độ":"Thêm phân loại, phân độ";
+  $("cActions").hidden=true;
+  renderCForm(p);
+}
+function renderCForm(p=null){
+  $("cBody").innerHTML=`
+  <form class="form" id="cForm">
+    <div class="field"><label>Tên phân loại, phân độ <span class="req">*</span></label>
+      <input id="cName" required maxlength="180" placeholder="Nhập tên phân loại, phân độ..." value="${esc(p?.name||"")}"></div>
+    <div class="field"><label>Nhóm phân loại <span class="req">*</span></label>
+      <div class="category-options" id="cCategoryOptions">
+      ${["Chi trên","Chi dưới","Khác"].map(c=>`<button type="button" class="category-choice ${(p?.category||"Chi trên")===c?"active":""}" data-ccategory="${c}">${c}</button>`).join("")}
+      </div><input type="hidden" id="cCategory" value="${esc(p?.category||"Chi trên")}"></div>
+    <div class="field"><label>Nội dung <span class="req">*</span></label>
+      <div class="editorToolbar">
+        <button type="button" data-cmd="bold"><b>B</b></button>
+        <button type="button" data-cmd="italic"><i>I</i></button>
+        <button type="button" data-cmd="underline"><u>U</u></button>
+        <button type="button" data-cmd="insertUnorderedList">• Danh sách</button>
+        <button type="button" data-cmd="insertOrderedList">1. Danh sách</button>
+        <button type="button" data-cmd="indent">Tăng thụt</button>
+        <button type="button" data-cmd="outdent">Giảm thụt</button>
+        <input type="color" id="cTextColor" title="Màu chữ">
+      </div>
+      <div class="editor" id="cEditor" contenteditable="true" data-placeholder="Nhập nội dung phân loại, phân độ...">${sanitizeHtml(cEditorValue)}</div>
+      <div class="smallhint">Có thể định dạng chữ, tạo danh sách và thụt đầu dòng nhiều cấp.</div>
+    </div>
+    <div class="field"><label>Ghi chú</label>
+      <textarea class="notes" id="cNotes" placeholder="Nhập ghi chú nếu có...">${esc(p?.notes||"")}</textarea></div>
+    <div class="field"><label>Hình ảnh đính kèm (tối đa 4 ảnh)</label>
+      <div class="upload" id="cUpload"><div style="font-size:26px">🖼️</div>
+      <p>Tải ảnh từ máy tính hoặc dán ảnh bằng Ctrl + V.</p>
+      <input type="file" id="cFile" accept="image/*" multiple></div>
+      <div class="thumbs" id="cThumbs"></div></div>
+    <div class="formfoot"><button type="button" class="btn" id="cCancel">Hủy</button>
+      <button type="submit" class="btn primary">Lưu nội dung</button></div>
+  </form>`;
+  $("cCategoryOptions").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    $("cCategory").value=b.dataset.ccategory;
+    $("cCategoryOptions").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
+  });
+  $("cBody").querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{
+    $("cEditor").focus();document.execCommand(b.dataset.cmd,false,null);
+  });
+  $("cTextColor").oninput=e=>{
+    $("cEditor").focus();document.execCommand("foreColor",false,e.target.value);
+  };
+  bindCImages();
+  $("cCancel").onclick=()=>activeCId?selectC(activeCId):showCWelcome();
+  $("cForm").onsubmit=saveCForm;
+}
+function bindCImages(){
+  const file=$("cFile"),thumb=$("cThumbs");
+  function draw(){
+    thumb.innerHTML=cImages.map((src,i)=>`<div class="thumb"><img src="${src}">
+      <button type="button" data-cremove="${i}">×</button></div>`).join("");
+    thumb.querySelectorAll("[data-cremove]").forEach(b=>b.onclick=()=>{
+      cImages.splice(Number(b.dataset.cremove),1);draw();
+    });
+  }
+  file.onchange=async()=>{
+    for(const f of [...file.files]){
+      if(cImages.length>=4){toast("Chỉ được đính kèm tối đa 4 ảnh.");break;}
+      if(f.type.startsWith("image/"))cImages.push(await compressImage(f));
+    }
+    draw();file.value="";
+  };
+  $("cUpload").addEventListener("paste",async e=>{
+    for(const item of [...(e.clipboardData?.items||[])]){
+      if(item.type.startsWith("image/")&&cImages.length<4){
+        const f=item.getAsFile();if(f)cImages.push(await compressImage(f));
+      }
+    }
+    draw();
+  });
+  draw();
+}
+async function saveCForm(e){
+  e.preventDefault();
+  const p={
+    id:editingCId||crypto.randomUUID(),
+    name:$("cName").value.trim(),
+    category:$("cCategory").value,
+    content:$("cEditor").innerHTML,
+    notes:$("cNotes").value,
+    images:[...cImages],
+    updatedAt:new Date().toISOString()
+  };
+  if(!p.name||!stripHtml(p.content).trim()){toast("Vui lòng nhập tên và nội dung.");return;}
+  try{
+    await saveC(p);
+    const i=classifications.findIndex(x=>x.id===p.id);
+    if(i>=0)classifications[i]=p;else classifications.unshift(p);
+    renderC();selectC(p.id);toast("Đã lưu nội dung.");
+  }catch(err){console.error(err);toast("Lỗi lưu: "+err.message);}
+}
 $("cNew").onclick=()=>openCForm();
-$("cSearch").oninput=renderC;
-$("cFilter").onchange=renderC;
-$("cEdit").onclick=()=>{let p=cData.find(x=>x.id===cActiveId);if(p)openCForm(p);};
-$("cCopy").onclick=async()=>{
-const p=cData.find(x=>x.id===cActiveId);if(!p)return;
-let html=`<h2>${esc(p.name)}</h2><p><b>Nhóm:</b> ${esc(p.category)}</p>${safeHtml(p.content)}${p.notes?`<p><b>Ghi chú:</b> ${esc(p.notes)}</p>`:""}`;
-let plain=[p.name,"Nhóm: "+p.category,"",stripHtml(p.content),p.notes?"\nGhi chú:\n"+p.notes:""].join("\n");
-let ok=await copyRich(html,plain);
-toast(ok?"Đã sao chép nội dung.":"Không sao chép được. Vui lòng thử lại.");
+$("cSearch").oninput=()=>{activeCId=null;renderC();showCWelcome()};
+$("cFilter").onchange=()=>{activeCId=null;renderC();showCWelcome()};
+$("cEdit").onclick=()=>{const p=classifications.find(x=>x.id===activeCId);if(p)openCForm(p)};
+$("cCopy").onclick=()=>{
+  const p=classifications.find(x=>x.id===activeCId);if(!p)return;
+  navigator.clipboard.writeText(stripHtml(p.content)).then(()=>toast("Đã sao chép nội dung.")).catch(()=>toast("Không thể sao chép."));
 };
+$("cDelete").onclick=()=>confirmAction("Xóa nội dung?","Bạn có chắc muốn xóa mục này?",async()=>{
+  try{
+    await deleteC(activeCId);
+    classifications=classifications.filter(x=>x.id!==activeCId);
+    activeCId=null;renderC();showCWelcome();toast("Đã xóa nội dung.");
+  }catch(e){toast("Lỗi xóa: "+e.message);}
+});
+ /* ================= TIỆN ÍCH CHUNG ================= */
 
-/* HỘP XÁC NHẬN */
-function ask(title,message,fn){
-$("modalTitle").textContent=title;$("modalText").textContent=message;
-modalAction=fn;$("modal").classList.add("show");
+function confirmAction(title,message,action){
+  $("modalTitle").textContent=title;
+  $("modalText").textContent=message;
+  $("modal").classList.add("show");
+  $("confirmModal").onclick=async()=>{
+    $("modal").classList.remove("show");
+    await action();
+  };
+  $("cancelModal").onclick=()=>$("modal").classList.remove("show");
 }
-$("delete").onclick=()=>ask("Xóa protocol","Bạn có chắc chắn muốn xóa protocol này? Thao tác này không thể hoàn tác.",async()=>{
-const id=activeId;if(!id)return;
-if(!await cloudDelete(TABLE,id))return;
-data=data.filter(x=>x.id!==id);writeLocal();activeId=null;render();showWelcome();toast("Đã xóa protocol.");
-});
-$("cDelete").onclick=()=>ask("Xóa nội dung","Bạn có chắc chắn muốn xóa mục phân loại, phân độ này? Thao tác này không thể hoàn tác.",async()=>{
-const id=cActiveId;if(!id)return;
-if(!await cloudDelete(CTABLE,id))return;
-cData=cData.filter(x=>x.id!==id);writeLocal();cActiveId=null;renderC();showCWelcome();toast("Đã xóa nội dung.");
-});
-$("cancelModal").onclick=()=>{$("modal").classList.remove("show");};
-$("confirmModal").onclick=async()=>{
-$("modal").classList.remove("show");
-let fn=modalAction;modalAction=null;
-if(fn)await fn();
-};
 
-/* SAO LƯU VÀ PHỤC HỒI CẢ HAI CÔNG CỤ */
+/* ================= ĐIỆN TIM ECG ================= */
+
+let ecgSession=null;
+let ecgToken=null;
+let ecgImages=[];
+let ecgInitialized=false;
+let ecgPolling=null;
+
+function getQuery(name){
+  return new URLSearchParams(location.search).get(name);
+}
+function initECG(){
+  if(ecgInitialized)return;
+  ecgInitialized=true;
+  const session=getQuery("session");
+  const token=getQuery("token");
+  if(session&&token){
+    $("ecgAdminView").hidden=true;
+    $("ecgPhoneView").hidden=false;
+    ecgSession=session;
+    ecgToken=token;
+    return;
+  }
+  $("ecgAdminView").hidden=false;
+  $("ecgPhoneView").hidden=true;
+  $("ecgCreate").onclick=createECGSession;
+  $("ecgRefresh").onclick=refreshECGImages;
+  $("ecgPhoneUpload").onclick=uploadECGImages;
+  $("ecgPdf").onclick=downloadECGPdf;
+}
+async function ecgRequest(body){
+  const response=await fetch(ECG_FUNCTION_URL,{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "apikey":SUPABASE_KEY,
+      "Authorization":"Bearer "+SUPABASE_KEY
+    },
+    body:JSON.stringify(body)
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||data.success===false){
+    throw new Error(data.error||data.message||"Yêu cầu không thành công ("+response.status+")");
+  }
+  return data;
+}
+async function createECGSession(){
+  const pin=$("ecgAdminPin").value.trim();
+  if(!pin){toast("Vui lòng nhập mã quản trị ECG.");return;}
+  $("ecgCreate").disabled=true;
+  $("ecgSessionInfo").textContent="Đang tạo phiên QR...";
+  try{
+    const data=await ecgRequest({action:"create-session",adminPin:pin});
+    ecgSession=data.sessionId||data.session_id;
+    ecgToken=data.token;
+    if(!ecgSession||!ecgToken)throw new Error("Máy chủ không trả về sessionId hoặc token.");
+    const url=new URL(location.href);
+    url.searchParams.set("session",ecgSession);
+    url.searchParams.set("token",ecgToken);
+    url.hash="";
+    $("ecgQr").innerHTML="";
+    new QRCode($("ecgQr"),{
+      text:url.toString(),
+      width:190,
+      height:190,
+      correctLevel:QRCode.CorrectLevel.M
+    });
+    $("ecgSessionInfo").innerHTML=`<p><b>Phiên nhận ảnh đã tạo.</b></p>
+      <p>Mã phiên: ${esc(ecgSession)}</p>
+      <p>Đường dẫn gửi ảnh: <a href="${esc(url.toString())}" target="_blank" rel="noopener">Mở trang tải ảnh</a></p>
+      <button class="btn" id="ecgCopyLink">Sao chép đường dẫn</button>`;
+    $("ecgCopyLink").onclick=()=>navigator.clipboard.writeText(url.toString()).then(()=>toast("Đã sao chép đường dẫn."));
+    $("ecgRefresh").disabled=false;
+    await refreshECGImages();
+    if(ecgPolling)clearInterval(ecgPolling);
+    ecgPolling=setInterval(refreshECGImages,10000);
+    toast("Đã tạo mã QR nhận ảnh ECG.");
+  }catch(e){
+    console.error(e);
+    $("ecgSessionInfo").textContent="Lỗi tạo QR: "+e.message;
+    toast("Không tạo được QR: "+e.message);
+  }finally{
+    $("ecgCreate").disabled=false;
+  }
+}
+async function refreshECGImages(){
+  if(!ecgSession||!ecgToken)return;
+  try{
+    const data=await ecgRequest({
+      action:"list-images",
+      sessionId:ecgSession,
+      token:ecgToken,
+      adminPin:$("ecgAdminPin").value.trim()
+    });
+    ecgImages=data.images||data.files||[];
+    renderECGImages();
+  }catch(e){
+    console.error(e);
+    $("ecgImageSummary").textContent="Không tải được danh sách ảnh: "+e.message;
+  }
+}
+function renderECGImages(){
+  $("ecgImageSummary").textContent=ecgImages.length
+    ?`Đã nhận ${ecgImages.length}/10 ảnh.`
+    :"Chưa nhận được ảnh ECG nào.";
+  $("ecgPdf").disabled=!ecgImages.length;
+  $("ecgImages").innerHTML=ecgImages.length?ecgImages.map((im,i)=>{
+    const url=im.signedUrl||im.signed_url||im.url||im.publicUrl||"";
+    const name=im.name||im.fileName||im.filename||("Ảnh ECG "+(i+1));
+    return `<div class="ecg-image-card">
+      <img src="${esc(url)}" alt="${esc(name)}">
+      <div style="font-size:12px;font-weight:700;margin-top:7px">${esc(name)}</div>
+      <div class="ecg-tools">
+        <button class="btn" data-ecg-open="${i}">Xem ảnh</button>
+        <button class="btn" data-ecg-download="${i}">Tải ảnh</button>
+      </div>
+    </div>`;
+  }).join(""):`<div class="empty">Chưa có ảnh ECG được gửi lên.</div>`;
+  $("ecgImages").querySelectorAll("[data-ecg-open]").forEach(b=>{
+    b.onclick=()=>{
+      const im=ecgImages[Number(b.dataset.ecgOpen)];
+      const url=im.signedUrl||im.signed_url||im.url||im.publicUrl;
+      if(url)openImage(url);
+    };
+  });
+  $("ecgImages").querySelectorAll("[data-ecg-download]").forEach(b=>{
+    b.onclick=()=>{
+      const im=ecgImages[Number(b.dataset.ecgDownload)];
+      const url=im.signedUrl||im.signed_url||im.url||im.publicUrl;
+      if(url)downloadURL(url,im.name||im.fileName||"ECG.jpg");
+    };
+  });
+}
+async function uploadECGImages(){
+  const files=[...$("ecgPhoneFiles").files];
+  if(!files.length){$("ecgPhoneStatus").textContent="Vui lòng chọn ảnh ECG.";return;}
+  if(files.length>10){$("ecgPhoneStatus").textContent="Chỉ được gửi tối đa 10 ảnh mỗi lần.";return;}
+  for(const f of files){
+    if(!["image/jpeg","image/png","image/webp"].includes(f.type)){
+      $("ecgPhoneStatus").textContent="Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP.";
+      return;
+    }
+    if(f.size>15*1024*1024){
+      $("ecgPhoneStatus").textContent="Mỗi ảnh không được vượt quá 15 MB.";
+      return;
+    }
+  }
+  $("ecgPhoneUpload").disabled=true;
+  $("ecgPhoneStatus").textContent="Đang tải ảnh lên...";
+  try{
+    const form=new FormData();
+    form.append("action","upload");
+    form.append("sessionId",ecgSession);
+    form.append("token",ecgToken);
+    files.forEach(f=>form.append("files",f));
+    const response=await fetch(ECG_FUNCTION_URL,{
+      method:"POST",
+      headers:{
+        "apikey":SUPABASE_KEY,
+        "Authorization":"Bearer "+SUPABASE_KEY
+      },
+      body:form
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.success===false)throw new Error(data.error||"Tải ảnh thất bại.");
+    $("ecgPhoneStatus").textContent="Đã gửi ảnh thành công. Bạn có thể đóng trang này.";
+    $("ecgPhoneFiles").value="";
+  }catch(e){
+    $("ecgPhoneStatus").textContent="Lỗi tải ảnh: "+e.message;
+  }finally{
+    $("ecgPhoneUpload").disabled=false;
+  }
+}
+async function downloadURL(url,name){
+  try{
+    const response=await fetch(url);
+    const blob=await response.blob();
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download=name;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }catch(e){window.open(url,"_blank");}
+}
+async function downloadECGPdf(){
+  if(!ecgImages.length)return;
+  if(!window.jspdf?.jsPDF){toast("Không tải được thư viện PDF.");return;}
+  const {jsPDF}=window.jspdf;
+  const pdf=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+  let first=true;
+  for(const im of ecgImages){
+    const url=im.signedUrl||im.signed_url||im.url||im.publicUrl;
+    if(!url)continue;
+    try{
+      const response=await fetch(url);
+      const blob=await response.blob();
+      const data=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(reader.result);
+        reader.onerror=reject;
+        reader.readAsDataURL(blob);
+      });
+      const img=new Image();
+      await new Promise((resolve,reject)=>{
+        img.onload=resolve;img.onerror=reject;img.src=data;
+      });
+      if(!first)pdf.addPage();
+      first=false;
+      const pageW=210,pageH=297,margin=10;
+      const scale=Math.min((pageW-2*margin)/img.width,(pageH-2*margin)/img.height);
+      const w=img.width*scale,h=img.height*scale;
+      pdf.addImage(data,"JPEG",(pageW-w)/2,(pageH-h)/2,w,h);
+    }catch(e){console.error("Không thêm được ảnh vào PDF",e);}
+  }
+  if(first){toast("Không tải được ảnh để tạo PDF.");return;}
+  pdf.save("Anh-dien-tim.pdf");
+}
+
+/* ================= XUẤT / NHẬP DỮ LIỆU ================= */
+
 $("export").onclick=()=>{
-let blob=new Blob([JSON.stringify({
-version:2,
-exportedAt:new Date().toISOString(),
-protocols:data,
-classifications:cData
-},null,2)],{type:"application/json"});
-let url=URL.createObjectURL(blob);
-let a=document.createElement("a");a.href=url;
-a.download="cong-cu-y-khoa-backup.json";a.click();
-URL.revokeObjectURL(url);toast("Đã xuất dữ liệu của cả hai công cụ.");
+  const data={
+    exportedAt:new Date().toISOString(),
+    protocols,
+    classifications
+  };
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="cong-cu-y-khoa-backup.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
 };
 $("import").onclick=()=>$("importFile").click();
-$("importFile").onchange=e=>{
-let f=e.target.files[0];if(!f)return;
-let r=new FileReader();
-r.onload=async()=>{
-try{
-let obj=JSON.parse(r.result);
-let pArr=Array.isArray(obj)?obj:(obj.protocols||[]);
-let cArr=Array.isArray(obj.classifications)?obj.classifications:[];
-if(!Array.isArray(pArr)||!Array.isArray(cArr))throw Error("Sai định dạng");
-let incomingP=pArr.map(normalize).filter(x=>x&&x.name);
-let incomingC=cArr.map(normalizeC).filter(x=>x&&x.name);
-let oldP=data,oldC=cData;
-let pMap=new Map(data.map(x=>[x.id,x]));
-let cMap=new Map(cData.map(x=>[x.id,x]));
-incomingP.forEach(x=>pMap.set(x.id,x));
-incomingC.forEach(x=>cMap.set(x.id,x));
-data=[...pMap.values()];cData=[...cMap.values()];
-let okP=await saveTable(TABLE,data);
-let okC=await saveTable(CTABLE,cData);
-if(!okP||!okC){data=oldP;cData=oldC;writeLocal();return;}
-render();renderC();showWelcome();showCWelcome();
-toast("Đã nhập "+incomingP.length+" protocol và "+incomingC.length+" mục CTCH.");
-}catch(err){console.error(err);toast("File dữ liệu không đúng định dạng.");}
-};
-r.readAsText(f);e.target.value="";
+$("importFile").onchange=async()=>{
+  const file=$("importFile").files[0];if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(!Array.isArray(data.protocols)||!Array.isArray(data.classifications)){
+      throw new Error("File không đúng định dạng sao lưu.");
+    }
+    if(!confirm("Nhập dữ liệu sẽ ghi thêm/cập nhật dữ liệu vào Supabase. Bạn có muốn tiếp tục?"))return;
+    for(const p of data.protocols)await saveP(normalize(p));
+    for(const p of data.classifications)await saveC(normalizeC(p));
+    await loadAll();
+    toast("Đã nhập dữ liệu sao lưu.");
+  }catch(e){toast("Không nhập được dữ liệu: "+e.message);}
+  finally{$("importFile").value="";}
 };
 
-/* KHỞI ĐỘNG VÀ ĐỒNG BỘ */
-(async()=>{
-try{
-await cloudLoad();
-setInterval(refreshCloud,15000);
-}catch(e){
-console.error(e);
-cloudReady=false;
-setStatus("Không kết nối được");
-data=readLocal(KEY,normalize);
-cData=readLocal(CKEY,normalizeC);
-render();renderC();showWelcome();showCWelcome();
-toast("Không kết nối được Supabase. Kiểm tra Internet và cấu hình máy chủ.");
+/* ================= KHỞI ĐỘNG ================= */
+
+if(getQuery("session")&&getQuery("token")){
+  $("loginScreen").hidden=true;
+  showTab("ecg");
+  initECG();
+}else{
+  $("loginScreen").hidden=false;
 }
-})();
+
 })();
 </script>
 </body>
